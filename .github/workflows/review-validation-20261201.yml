@@ -1,0 +1,32 @@
+name: Review follow-up validation 1289
+on:
+  push:
+    branches: ["validation/pr1289-review-20261201"]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
+      GITHUB_ACTIONS_CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b
+      - name: Prepare exact source and external validation runner
+        run: |
+          cp .github/review-validation-20261201.py "$RUNNER_TEMP/review-validation-20261201.py"
+          git checkout --detach 4be5653103e437eca70fddccaa9fabf42f53ed96
+      - name: Install validation dependencies
+        run: |
+          uv sync --frozen --group dev --python 3.11
+      - name: Reproduce the review regression and verify the fix
+        run: python "$RUNNER_TEMP/review-validation-20261201.py"
